@@ -1,4 +1,5 @@
 import base64
+from pathlib import Path
 import tempfile
 
 from django.contrib.auth.hashers import check_password
@@ -59,6 +60,8 @@ class CadastroPedidoTests(TestCase):
         self.assertEqual(pedido.status, Pedido.Status.AGUARDANDO)
         self.assertEqual(pedido.nome_arquivo_original, "peca.stl")
         self.assertTrue(pedido.arquivo_stl.name.startswith("pedidos/"))
+        self.assertEqual(Path(pedido.arquivo_stl.path).read_bytes(), STL_VALIDO)
+        self.assertTrue(pedido.arquivo_stl.url.startswith("/media/"))
         self.assertEqual(HistoricoPedido.objects.count(), 1)
 
         codigo = self.client.get(resposta.url).context["codigo"]
@@ -103,6 +106,9 @@ class CadastroPedidoTests(TestCase):
 
         self.assertEqual(resposta.status_code, 302)
         self.assertEqual(PedidoAnexo.objects.count(), 2)
+        for anexo in PedidoAnexo.objects.all():
+            self.assertEqual(Path(anexo.arquivo.path).read_bytes(), PNG_VALIDO)
+            self.assertTrue(anexo.arquivo.url.startswith("/media/"))
 
     def test_rejeita_foto_com_conteudo_invalido(self):
         dados = self.dados_validos()
