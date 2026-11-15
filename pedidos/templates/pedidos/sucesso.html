@@ -1,0 +1,24 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Solicitação cadastrada</title>
+  <link rel="stylesheet" href="{% static 'pedidos/css/cadastro.css' %}">
+</head>
+<body>
+  <main class="container">
+    <p class="eyebrow">ProgII · Impressão 3D</p>
+    <h1>Solicitação recebida</h1>
+    <p>Guarde estas informações. O código de autorização não poderá ser recuperado nesta página.</p>
+    <dl class="confirmation">
+      <dt>Protocolo</dt>
+      <dd>{{ protocolo }}</dd>
+      <dt>Código de autorização</dt>
+      <dd class="code">{{ codigo }}</dd>
+    </dl>
+    <a class="button" href="{% url 'pedidos:cadastro' %}">Cadastrar outra solicitação</a>
+  </main>
+</body>
+</html>

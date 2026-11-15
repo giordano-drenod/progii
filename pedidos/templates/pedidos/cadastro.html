@@ -1,0 +1,35 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Solicitação de impressão 3D</title>
+  <link rel="stylesheet" href="{% static 'pedidos/css/cadastro.css' %}">
+</head>
+<body>
+  <main class="container">
+    <header>
+      <p class="eyebrow">ProgII · Impressão 3D</p>
+      <h1>Nova solicitação</h1>
+      <p>Preencha os dados da peça para solicitar uma impressão.</p>
+    </header>
+
+    <form method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="errors" role="alert">{{ form.non_field_errors }}</div>
+      {% endif %}
+      {% for field in form %}
+        <div class="field{% if field.errors %} field-error{% endif %}">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+          {% for error in field.errors %}<span class="error" role="alert">{{ error }}</span>{% endfor %}
+        </div>
+      {% endfor %}
+      <button type="submit">Enviar solicitação</button>
+    </form>
+  </main>
+</body>
+</html>
