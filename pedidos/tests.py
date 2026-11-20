@@ -44,7 +44,6 @@ class CadastroPedidoTests(TestCase):
             "dimensao_x": "12.5",
             "dimensao_y": "",
             "dimensao_z": "",
-            "unidade": Pedido.Unidade.MILIMETRO,
             "disciplina": "Prototipagem",
             "descricao": "Peça para atividade da disciplina.",
             "cor_preferida": "",
@@ -82,6 +81,14 @@ class CadastroPedidoTests(TestCase):
         self.assertEqual(resposta.status_code, 200)
         self.assertContains(resposta, "Informe pelo menos uma dimensão da peça.")
         self.assertFalse(Pedido.objects.exists())
+
+    def test_formulario_informa_dimensoes_em_milimetros_sem_unidade(self):
+        resposta = self.client.get("/")
+
+        self.assertContains(resposta, "Dimensão X (mm)")
+        self.assertContains(resposta, "Dimensão Y (mm)")
+        self.assertContains(resposta, "Dimensão Z (mm)")
+        self.assertNotContains(resposta, "Unidade de medida")
 
     def test_rejeita_arquivo_com_extensao_stl_e_conteudo_invalido(self):
         dados = self.dados_validos()
