@@ -18,6 +18,9 @@
       </div>
       <a class="button button-secondary" href="{% url 'pedidos:cadastro' %}">Nova solicitação</a>
     </header>
+    {% for mensagem in messages %}
+      <p class="{% if mensagem.tags %}{{ mensagem.tags }}-message{% endif %}" role="status">{{ mensagem }}</p>
+    {% endfor %}
     <div id="listing-content" aria-live="polite" aria-busy="false">
       {% include "gestao/_conteudo_listagem.html" %}
     </div>

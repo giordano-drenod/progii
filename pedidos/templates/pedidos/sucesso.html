@@ -11,7 +11,16 @@
   <main class="container">
     <p class="eyebrow">ProgII · Impressão 3D</p>
     <h1>Solicitação recebida</h1>
-    <p>Guarde estas informações. O código de autorização não poderá ser recuperado nesta página.</p>
+    {% if email_enviado and email_console %}
+      <p>O e-mail foi gerado pelo backend de console e está no terminal do servidor. Configure SMTP para entregá-lo ao endereço informado.</p>
+    {% elif email_enviado %}
+      <p>Enviamos o protocolo e o código de autorização ao e-mail informado. Guarde o código para solicitar alterações.</p>
+    {% else %}
+      <p>O e-mail não pôde ser enviado. Guarde estas informações; o código será exibido apenas nesta confirmação.</p>
+    {% endif %}
+    {% for mensagem in messages %}
+      <p role="status">{{ mensagem }}</p>
+    {% endfor %}
     <dl class="confirmation">
       <dt>Protocolo</dt>
       <dd>{{ protocolo }}</dd>
