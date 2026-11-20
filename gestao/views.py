@@ -31,12 +31,19 @@ def listagem_pedidos(request):
     if status_filter:
         pedidos = pedidos.filter(status=status_filter)
 
-    pagina = Paginator(pedidos, 25).get_page(request.GET.get("page"))
+    paginator = Paginator(pedidos, 25)
+    pagina = paginator.get_page(request.GET.get("page"))
+    template = "gestao/listagem_pedidos.html"
+    if request.headers.get("x-requested-with") == "XMLHttpRequest":
+        template = "gestao/_conteudo_listagem.html"
+
     return render(
         request,
-        "gestao/listagem_pedidos.html",
+        template,
         {
             "pagina": pagina,
+            "page_numbers": paginator.get_elided_page_range(pagina.number),
+            "ellipsis": Paginator.ELLIPSIS,
             "status_filter": status_filter,
             "opcoes_status": opcoes_status,
             "total_pedidos": sum(contagens.values()),
