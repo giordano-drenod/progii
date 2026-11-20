@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Solicitações de impressão</title>
   <link rel="stylesheet" href="{% static 'gestao/css/listagem.css' %}">
+  <script src="{% static 'gestao/js/listagem.js' %}" defer></script>
 </head>
 <body>
   <main class="container">
@@ -17,71 +18,9 @@
       </div>
       <a class="button button-secondary" href="{% url 'pedidos:cadastro' %}">Nova solicitação</a>
     </header>
-
-    <nav class="status-filters" aria-label="Filtrar solicitações por estado">
-      <a class="{% if not status_filter %}selected{% endif %}" href="{% url 'gestao:listagem' %}">
-        Todas <span>{{ total_pedidos }}</span>
-      </a>
-      {% for opcao in opcoes_status %}
-        <a class="{% if status_filter == opcao.valor %}selected{% endif %}" href="{% url 'gestao:listagem' %}?status={{ opcao.valor }}">
-          {{ opcao.rotulo }} <span>{{ opcao.quantidade }}</span>
-        </a>
-      {% endfor %}
-    </nav>
-
-    {% if pagina.object_list %}
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Protocolo</th>
-              <th scope="col">Solicitante</th>
-              <th scope="col">Peça</th>
-              <th scope="col">Dimensões (mm)</th>
-              <th scope="col">Enviado em</th>
-              <th scope="col">Estado</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for pedido in pagina %}
-              <tr>
-                <td class="protocol">{{ pedido.protocolo }}</td>
-                <td>
-                  <strong>{{ pedido.matricula }}</strong>
-                  <span class="secondary-text">{{ pedido.disciplina }}</span>
-                  <span class="secondary-text">{{ pedido.email }}</span>
-                </td>
-                <td>
-                  {{ pedido.nome_arquivo_original }}
-                  <span class="secondary-text">Quantidade: {{ pedido.quantidade }}</span>
-                </td>
-                <td>
-                  {% if pedido.dimensao_x %}X {{ pedido.dimensao_x }}{% endif %}
-                  {% if pedido.dimensao_y %}{% if pedido.dimensao_x %} · {% endif %}Y {{ pedido.dimensao_y }}{% endif %}
-                  {% if pedido.dimensao_z %}{% if pedido.dimensao_x or pedido.dimensao_y %} · {% endif %}Z {{ pedido.dimensao_z }}{% endif %}
-                </td>
-                <td>{{ pedido.enviado_em|date:"d/m/Y H:i" }}</td>
-                <td><span class="status status-{{ pedido.status }}">{{ pedido.get_status_display }}</span></td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-
-      {% if pagina.has_other_pages %}
-        <nav class="pagination" aria-label="Paginação">
-          {% if pagina.has_previous %}
-            <a href="?{% if status_filter %}status={{ status_filter }}&amp;{% endif %}page={{ pagina.previous_page_number }}">Anterior</a>
-          {% endif %}
-          <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
-          {% if pagina.has_next %}
-            <a href="?{% if status_filter %}status={{ status_filter }}&amp;{% endif %}page={{ pagina.next_page_number }}">Próxima</a>
-          {% endif %}
-        </nav>
-      {% endif %}
-    {% else %}
-      <p class="empty-state">Nenhuma solicitação encontrada para este estado.</p>
-    {% endif %}
+    <div id="listing-content" aria-live="polite" aria-busy="false">
+      {% include "gestao/_conteudo_listagem.html" %}
+    </div>
   </main>
 </body>
 </html>
