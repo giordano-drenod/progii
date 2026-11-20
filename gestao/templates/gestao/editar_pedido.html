@@ -1,0 +1,39 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Editar solicitação {{ pedido.protocolo }}</title>
+  <link rel="stylesheet" href="{% static 'gestao/css/listagem.css' %}">
+</head>
+<body>
+  <main class="container">
+    <header class="page-header">
+      <div>
+        <p class="eyebrow">ProgII · Impressão 3D</p>
+        <h1>Editar solicitação</h1>
+        <p class="protocol">{{ pedido.protocolo }}</p>
+      </div>
+      <a class="button button-secondary" href="{% url 'gestao:detalhe' pedido.protocolo %}">Cancelar</a>
+    </header>
+
+    <form method="post" enctype="multipart/form-data" class="admin-form" novalidate>
+      {% csrf_token %}
+      {% if formulario.non_field_errors %}
+        <div class="errors" role="alert">{{ formulario.non_field_errors }}</div>
+      {% endif %}
+      {% for campo in formulario %}
+        <div class="field{% if campo.errors %} field-error{% endif %}">
+          <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+          {{ campo }}
+          {% if campo.help_text %}<small>{{ campo.help_text }}</small>{% endif %}
+          {% for erro in campo.errors %}<span class="error" role="alert">{{ erro }}</span>{% endfor %}
+        </div>
+      {% endfor %}
+      <p class="secondary-text">O estado é gerenciado separadamente e não será alterado ao editar os dados.</p>
+      <button type="submit">Salvar alterações</button>
+    </form>
+  </main>
+</body>
+</html>

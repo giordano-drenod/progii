@@ -1,0 +1,30 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Excluir solicitação {{ pedido.protocolo }}</title>
+  <link rel="stylesheet" href="{% static 'gestao/css/listagem.css' %}">
+</head>
+<body>
+  <main class="container confirmation-page">
+    <p class="eyebrow">ProgII · Impressão 3D</p>
+    <h1>Excluir solicitação?</h1>
+    <p>Esta ação excluirá permanentemente a solicitação <strong>{{ pedido.protocolo }}</strong>, o histórico e os arquivos associados. Não será possível desfazê-la.</p>
+    <dl class="confirmation-summary">
+      <dt>Solicitante</dt>
+      <dd>{{ pedido.matricula }} · {{ pedido.email }}</dd>
+      <dt>Arquivo STL</dt>
+      <dd>{{ pedido.nome_arquivo_original }}</dd>
+      <dt>Estado atual</dt>
+      <dd>{{ pedido.get_status_display }}</dd>
+    </dl>
+    <form method="post" class="page-actions">
+      {% csrf_token %}
+      <a class="button button-secondary" href="{% url 'gestao:detalhe' pedido.protocolo %}">Cancelar</a>
+      <button type="submit" class="button button-danger">Confirmar exclusão</button>
+    </form>
+  </main>
+</body>
+</html>

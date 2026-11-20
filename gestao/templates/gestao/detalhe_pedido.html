@@ -1,0 +1,110 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Solicitação {{ pedido.protocolo }}</title>
+  <link rel="stylesheet" href="{% static 'gestao/css/listagem.css' %}">
+</head>
+<body>
+  <main class="container">
+    <header class="page-header">
+      <div>
+        <p class="eyebrow">ProgII · Impressão 3D</p>
+        <h1>Detalhes da solicitação</h1>
+        <p class="protocol">{{ pedido.protocolo }}</p>
+      </div>
+      <div class="page-actions">
+        <a class="button button-secondary" href="{% url 'gestao:listagem' %}">Voltar à listagem</a>
+        <a class="button" href="{% url 'gestao:editar' pedido.protocolo %}">Editar solicitação</a>
+        <a class="button button-danger" href="{% url 'gestao:excluir' pedido.protocolo %}">Excluir solicitação</a>
+      </div>
+    </header>
+
+    {% for mensagem in messages %}
+      <p class="success-message" role="status">{{ mensagem }}</p>
+    {% endfor %}
+
+    <section class="detail-section" aria-labelledby="dados-pedido">
+      <h2 id="dados-pedido">Dados da solicitação</h2>
+      <dl class="detail-grid">
+        <div><dt>Estado atual</dt><dd><span class="status status-{{ pedido.status }}">{{ pedido.get_status_display }}</span></dd></div>
+        <div><dt>Matrícula</dt><dd>{{ pedido.matricula }}</dd></div>
+        <div><dt>E-mail</dt><dd><a href="mailto:{{ pedido.email }}">{{ pedido.email }}</a></dd></div>
+        <div><dt>Telefone</dt><dd>{{ pedido.telefone|default:"Não informado" }}</dd></div>
+        <div><dt>Disciplina</dt><dd>{{ pedido.disciplina }}</dd></div>
+        <div><dt>Quantidade</dt><dd>{{ pedido.quantidade }}</dd></div>
+        <div><dt>Dimensões (mm)</dt><dd>
+          {% if pedido.dimensao_x %}X {{ pedido.dimensao_x }}{% endif %}
+          {% if pedido.dimensao_y %}{% if pedido.dimensao_x %} · {% endif %}Y {{ pedido.dimensao_y }}{% endif %}
+          {% if pedido.dimensao_z %}{% if pedido.dimensao_x or pedido.dimensao_y %} · {% endif %}Z {{ pedido.dimensao_z }}{% endif %}
+        </dd></div>
+        <div><dt>Cor preferida</dt><dd>{{ pedido.cor_preferida|default:"Não informada" }}</dd></div>
+        <div><dt>Enviado em</dt><dd>{{ pedido.enviado_em|date:"d/m/Y H:i" }}</dd></div>
+        <div><dt>Atualizado em</dt><dd>{{ pedido.atualizado_em|date:"d/m/Y H:i" }}</dd></div>
+        <div class="detail-wide"><dt>Descrição</dt><dd>{{ pedido.descricao|linebreaksbr }}</dd></div>
+        {% if pedido.link_video %}
+          <div class="detail-wide"><dt>Vídeo demonstrativo</dt><dd><a href="{{ pedido.link_video }}" target="_blank" rel="noopener noreferrer">{{ pedido.link_video }}</a></dd></div>
+        {% endif %}
+      </dl>
+    </section>
+
+    <section class="detail-section" aria-labelledby="arquivos-pedido">
+      <h2 id="arquivos-pedido">Arquivos</h2>
+      <ul class="attachment-list">
+        <li><a href="{% url 'gestao:baixar_modelo' pedido.protocolo %}">Baixar modelo STL: {{ pedido.nome_arquivo_original }}</a></li>
+        {% for anexo in pedido.anexos.all %}
+          <li><a href="{% url 'gestao:baixar_anexo' pedido.protocolo anexo.pk %}">Baixar foto de referência {{ forloop.counter }}</a></li>
+        {% empty %}
+          <li>Nenhuma foto de referência enviada.</li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="detail-section" aria-labelledby="atualizar-estado">
+      <h2 id="atualizar-estado">Atualizar estado</h2>
+      <form method="post" class="admin-form">
+        {% csrf_token %}
+        {% if formulario.non_field_errors %}
+          <div class="errors" role="alert">{{ formulario.non_field_errors }}</div>
+        {% endif %}
+        {% for campo in formulario %}
+          <div class="field{% if campo.errors %} field-error{% endif %}">
+            <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+            {{ campo }}
+            {% for erro in campo.errors %}<span class="error" role="alert">{{ erro }}</span>{% endfor %}
+          </div>
+        {% endfor %}
+        <button type="submit">Registrar atualização</button>
+      </form>
+    </section>
+
+    <section class="detail-section" aria-labelledby="historico-pedido">
+      <h2 id="historico-pedido">Histórico</h2>
+      {% if historico %}
+        <ol class="history-list">
+          {% for evento in historico %}
+            <li>
+              <div class="history-heading">
+                <strong>
+                  {% if evento.status_anterior %}
+                    {{ evento.get_status_anterior_display }} &rarr; {{ evento.get_novo_status_display }}
+                  {% else %}
+                    {{ evento.get_novo_status_display }}
+                  {% endif %}
+                </strong>
+                <time datetime="{{ evento.alterado_em|date:'c' }}">{{ evento.alterado_em|date:"d/m/Y H:i" }}</time>
+              </div>
+              {% if evento.observacao %}<p>{{ evento.observacao|linebreaksbr }}</p>{% endif %}
+              <span class="secondary-text">Responsável: {{ evento.administrador|default:"Sistema" }}</span>
+            </li>
+          {% endfor %}
+        </ol>
+      {% else %}
+        <p class="empty-state">Nenhuma alteração de estado registrada.</p>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

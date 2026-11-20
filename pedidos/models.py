@@ -7,6 +7,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.db.models.fields.files import FieldFile
 
 
 MAX_TAMANHO_STL = 25 * 1024 * 1024
@@ -21,9 +22,17 @@ def validar_arquivo_stl(arquivo):
     if arquivo.size < 84:
         raise ValidationError("O arquivo não contém um modelo STL válido.")
 
-    arquivo.seek(0)
-    conteudo = arquivo.read()
-    arquivo.seek(0)
+    arquivo_armazenado = isinstance(arquivo, FieldFile)
+    ja_estava_aberto = arquivo_armazenado and arquivo._file is not None
+    try:
+        arquivo.seek(0)
+        conteudo = arquivo.read()
+    finally:
+        if arquivo_armazenado and not ja_estava_aberto:
+            if arquivo._file is not None:
+                arquivo.close()
+        else:
+            arquivo.seek(0)
 
     if len(conteudo) >= 84:
         quantidade_triangulos = struct.unpack("<I", conteudo[80:84])[0]
