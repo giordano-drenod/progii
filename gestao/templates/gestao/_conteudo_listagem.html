@@ -25,7 +25,9 @@
       <tbody>
         {% for pedido in pagina %}
           <tr>
-            <td class="protocol">{{ pedido.protocolo }}</td>
+            <td class="protocol">
+              <a class="protocol-link" href="{% url 'gestao:detalhe' pedido.protocolo %}">{{ pedido.protocolo }}</a>
+            </td>
             <td>
               <strong>{{ pedido.matricula }}</strong>
               <span class="secondary-text">{{ pedido.disciplina }}</span>
