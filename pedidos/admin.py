@@ -19,7 +19,6 @@ class PedidoAdmin(admin.ModelAdmin):
         "dimensao_x",
         "dimensao_y",
         "dimensao_z",
-        "unidade",
         "disciplina",
         "descricao",
         "cor_preferida",

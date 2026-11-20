@@ -115,11 +115,6 @@ class Pedido(models.Model):
         CONCLUIDO = "concluido", "Concluído"
         PROBLEMA = "problema", "Problema"
 
-    class Unidade(models.TextChoices):
-        MILIMETRO = "mm", "Milímetros (mm)"
-        CENTIMETRO = "cm", "Centímetros (cm)"
-        METRO = "m", "Metros (m)"
-
     protocolo = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     matricula = models.CharField(max_length=30)
     email = models.EmailField()
@@ -130,18 +125,17 @@ class Pedido(models.Model):
     nome_arquivo_original = models.CharField(max_length=255)
     quantidade = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     dimensao_x = models.DecimalField(
-        max_digits=9, decimal_places=2, blank=True, null=True,
+        max_digits=12, decimal_places=2, blank=True, null=True,
         validators=[MinValueValidator(0.01)],
     )
     dimensao_y = models.DecimalField(
-        max_digits=9, decimal_places=2, blank=True, null=True,
+        max_digits=12, decimal_places=2, blank=True, null=True,
         validators=[MinValueValidator(0.01)],
     )
     dimensao_z = models.DecimalField(
-        max_digits=9, decimal_places=2, blank=True, null=True,
+        max_digits=12, decimal_places=2, blank=True, null=True,
         validators=[MinValueValidator(0.01)],
     )
-    unidade = models.CharField(max_length=2, choices=Unidade.choices)
     disciplina = models.CharField(max_length=120)
     descricao = models.TextField(max_length=2000)
     cor_preferida = models.CharField(max_length=60, blank=True)

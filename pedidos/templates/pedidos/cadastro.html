@@ -13,6 +13,9 @@
       <p class="eyebrow">ProgII · Impressão 3D</p>
       <h1>Nova solicitação</h1>
       <p>Preencha os dados da peça para solicitar uma impressão.</p>
+      {% if request.user.is_staff %}
+        <a href="{% url 'gestao:listagem' %}">Ver solicitações</a>
+      {% endif %}
     </header>
 
     <form method="post" enctype="multipart/form-data" novalidate>
