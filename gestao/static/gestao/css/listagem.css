@@ -49,7 +49,7 @@ h1 {
 }
 
 .button,
-.status-filters a,
+.status-tab,
 .pagination a {
   display: inline-block;
   border-radius: 6px;
@@ -68,25 +68,25 @@ h1 {
   background: #193b7c;
 }
 
-.status-filters {
+.status-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   margin: 1.5rem 0;
 }
 
-.status-filters a {
+.status-tab {
   padding: 0.5rem 0.75rem;
   background: #f3f5f9;
   color: #344057;
 }
 
-.status-filters a.selected {
+.status-tab.selected {
   background: #244c9a;
   color: #fff;
 }
 
-.status-filters span {
+.status-tab span {
   margin-left: 0.25rem;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
@@ -176,6 +176,25 @@ th {
   padding: 0.5rem 0.75rem;
   background: #f3f5f9;
   color: #244c9a;
+}
+
+.pagination .current-page,
+.pagination .page-ellipsis {
+  padding: 0.5rem 0.75rem;
+}
+
+.pagination .current-page {
+  border-radius: 6px;
+  background: #244c9a;
+  color: #fff;
+  font-weight: 700;
+}
+
+.load-error {
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  background: #fde2e2;
+  color: #9c2525;
 }
 
 @media (max-width: 640px) {
