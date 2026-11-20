@@ -7,9 +7,16 @@ from django.core.paginator import Paginator
 from django.db.models import Count
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 
 from pedidos.forms import PedidoForm
 from pedidos.models import Pedido, PedidoAnexo
+from pedidos.notifications import (
+    avisar_falhas_email,
+    notificar_equipe_alteracao,
+    notificar_solicitante_status,
+    tentar_enviar_notificacao,
+)
 from pedidos.services import alterar_status_pedido, editar_pedido, excluir_pedido
 
 from .forms import StatusPedidoForm
@@ -81,7 +88,7 @@ def detalhe_pedido(request, protocolo):
         formulario = StatusPedidoForm(request.POST, pedido=pedido)
         if formulario.is_valid():
             try:
-                _, status_alterado = alterar_status_pedido(
+                pedido, status_alterado = alterar_status_pedido(
                     pedido=pedido,
                     novo_status=formulario.cleaned_data["status"],
                     observacao=formulario.cleaned_data["observacao"],
@@ -98,6 +105,35 @@ def detalhe_pedido(request, protocolo):
                     else "Observação registrada no histórico."
                 )
                 messages.success(request, mensagem)
+                link_administrativo = reverse(
+                    "gestao:detalhe",
+                    kwargs={"protocolo": pedido.protocolo},
+                )
+                notificacoes = [
+                    (
+                        notificar_equipe_alteracao,
+                        (
+                            pedido,
+                            "O estado da solicitação foi atualizado pela equipe.",
+                            link_administrativo,
+                        ),
+                    )
+                ]
+                if status_alterado:
+                    notificacoes.append(
+                        (
+                            notificar_solicitante_status,
+                            (
+                                pedido,
+                                formulario.cleaned_data["observacao"],
+                            ),
+                        )
+                    )
+                falhas = sum(
+                    not tentar_enviar_notificacao(enviador, *argumentos)
+                    for enviador, argumentos in notificacoes
+                )
+                avisar_falhas_email(request, falhas)
                 return redirect("gestao:detalhe", protocolo=pedido.protocolo)
     else:
         formulario = StatusPedidoForm(pedido=pedido)
@@ -135,13 +171,26 @@ def editar_pedido_view(request, protocolo):
     if request.method == "POST":
         formulario = PedidoForm(request.POST, request.FILES, instance=pedido)
         if formulario.is_valid():
+            houve_alteracoes = bool(formulario.changed_data)
             pedido, arquivos_removidos = editar_pedido(formulario)
-            falhas = remover_arquivos(arquivos_removidos)
+            falhas_arquivos = remover_arquivos(arquivos_removidos)
             messages.success(request, "Solicitação atualizada.")
-            if falhas:
+            if houve_alteracoes:
+                link_administrativo = reverse(
+                    "gestao:detalhe",
+                    kwargs={"protocolo": pedido.protocolo},
+                )
+                if not tentar_enviar_notificacao(
+                    notificar_equipe_alteracao,
+                    pedido,
+                    "Os dados da solicitação foram alterados pela equipe.",
+                    link_administrativo,
+                ):
+                    avisar_falhas_email(request, 1)
+            if falhas_arquivos:
                 messages.warning(
                     request,
-                    f"A solicitação foi atualizada, mas {falhas} arquivo(s) antigo(s) "
+                    f"A solicitação foi atualizada, mas {falhas_arquivos} arquivo(s) antigo(s) "
                     "não puderam ser removidos.",
                 )
             return redirect("gestao:detalhe", protocolo=pedido.protocolo)
@@ -160,15 +209,23 @@ def excluir_pedido_view(request, protocolo):
     pedido = get_object_or_404(Pedido, protocolo=protocolo)
     if request.method == "POST":
         arquivos_removidos = excluir_pedido(pedido)
-        falhas = remover_arquivos(arquivos_removidos)
+        falhas_arquivos = remover_arquivos(arquivos_removidos)
+        if not tentar_enviar_notificacao(
+            notificar_equipe_alteracao,
+            pedido,
+            "A solicitação foi excluída pela equipe.",
+            reverse("gestao:listagem"),
+        ):
+            avisar_falhas_email(request, 1)
         messages.success(
             request,
             "Solicitação e arquivos associados excluídos.",
         )
-        if falhas:
+        if falhas_arquivos:
             messages.warning(
                 request,
-                f"{falhas} arquivo(s) não puderam ser removidos do armazenamento.",
+                f"{falhas_arquivos} arquivo(s) não puderam ser removidos "
+                "do armazenamento.",
             )
         return redirect("gestao:listagem")
 

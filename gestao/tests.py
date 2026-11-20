@@ -1,6 +1,7 @@
 import tempfile
 
 from django.contrib.auth import get_user_model
+from django.core import mail
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
@@ -24,8 +25,19 @@ endsolid teste
 
 class ListagemPedidosTests(TestCase):
     def setUp(self):
+        configuracoes = self.settings(
+            EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+            ADMIN_NOTIFICATION_EMAIL="equipe@example.edu",
+        )
+        configuracoes.enable()
+        self.addCleanup(configuracoes.disable)
+        mail.outbox = []
+
         self.usuario = get_user_model().objects.create_user(
-            username="equipe", password="senha-segura", is_staff=True
+            username="equipe",
+            email="equipe@example.edu",
+            password="senha-segura",
+            is_staff=True,
         )
         self.client.force_login(self.usuario)
 
@@ -107,13 +119,18 @@ class ListagemPedidosTests(TestCase):
         self.assertContains(resposta, "Dados da solicitação")
         self.assertContains(resposta, "Atualizar estado")
 
-        resposta = self.client.post(
-            url,
-            {
-                "status": Pedido.Status.EM_EXECUCAO,
-                "observacao": "Impressão iniciada.",
-            },
-        )
+        mail.outbox = []
+        with self.settings(
+            EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+            ADMIN_NOTIFICATION_EMAIL="",
+        ):
+            resposta = self.client.post(
+                url,
+                {
+                    "status": Pedido.Status.EM_EXECUCAO,
+                    "observacao": "Impressão iniciada.",
+                },
+            )
 
         self.assertRedirects(resposta, url)
         pedido.refresh_from_db()
@@ -123,6 +140,16 @@ class ListagemPedidosTests(TestCase):
         self.assertEqual(evento.novo_status, Pedido.Status.EM_EXECUCAO)
         self.assertEqual(evento.observacao, "Impressão iniciada.")
         self.assertEqual(evento.administrador, self.usuario)
+        self.assertEqual(len(mail.outbox), 2)
+        email_solicitante = next(
+            email for email in mail.outbox if pedido.email in email.to
+        )
+        email_equipe = next(
+            email for email in mail.outbox if self.usuario.email in email.to
+        )
+        self.assertIn("Em execução", email_solicitante.body)
+        self.assertIn("Impressão iniciada.", email_solicitante.body)
+        self.assertIn("atualizado", email_equipe.body)
 
     def test_nao_registra_estado_igual_sem_observacao(self):
         pedido = self.criar_pedido(Pedido.Status.AGUARDANDO, "20260001")
@@ -225,6 +252,38 @@ class ListagemPedidosTests(TestCase):
         self.assertEqual(pedido.quantidade, 3)
         self.assertEqual(pedido.status, Pedido.Status.AGUARDANDO)
 
+    def test_edicao_notifica_equipe(self):
+        pedido = self.criar_pedido(Pedido.Status.AGUARDANDO, "20260001")
+        url = reverse("gestao:editar", kwargs={"protocolo": pedido.protocolo})
+        dados = {
+            "quantidade": "2",
+            "matricula": "20260002",
+            "email": pedido.email,
+            "telefone": "",
+            "dimensao_x": "12.5",
+            "dimensao_y": "",
+            "dimensao_z": "",
+            "disciplina": pedido.disciplina,
+            "descricao": pedido.descricao,
+            "cor_preferida": "",
+            "link_video": "",
+        }
+        mail.outbox = []
+
+        with tempfile.TemporaryDirectory() as diretorio:
+            with override_settings(MEDIA_ROOT=diretorio):
+                pedido.arquivo_stl.save("modelo.stl", ContentFile(STL_VALIDO))
+                with self.settings(
+                    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+                    ADMIN_NOTIFICATION_EMAIL="",
+                ):
+                    resposta = self.client.post(url, data=dados)
+
+        self.assertEqual(resposta.status_code, 302)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn(self.usuario.email, mail.outbox[0].to)
+        self.assertIn(str(pedido.protocolo), mail.outbox[0].body)
+
     def test_edicao_de_stl_remove_arquivo_anterior(self):
         pedido = self.criar_pedido(Pedido.Status.AGUARDANDO, "20260001")
         url = reverse("gestao:editar", kwargs={"protocolo": pedido.protocolo})
@@ -289,10 +348,18 @@ class ListagemPedidosTests(TestCase):
                 self.assertTrue(Pedido.objects.filter(pk=pedido.pk).exists())
                 self.assertContains(resposta, "Não será possível desfazê-la")
 
-                resposta = self.client.post(url)
+                mail.outbox = []
+                with self.settings(
+                    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+                    ADMIN_NOTIFICATION_EMAIL="",
+                ):
+                    resposta = self.client.post(url)
 
                 self.assertRedirects(resposta, reverse("gestao:listagem"))
                 self.assertFalse(Pedido.objects.filter(pk=pedido.pk).exists())
                 self.assertFalse(HistoricoPedido.objects.filter(pedido=pedido).exists())
                 self.assertFalse(PedidoAnexo.objects.filter(pedido=pedido).exists())
                 self.assertFalse(any(armazenamento.exists(nome) for nome in nomes_arquivos))
+                self.assertEqual(len(mail.outbox), 1)
+                self.assertIn(self.usuario.email, mail.outbox[0].to)
+                self.assertIn("excluída", mail.outbox[0].body)
