@@ -53,9 +53,17 @@
     <section class="detail-section" aria-labelledby="arquivos-pedido">
       <h2 id="arquivos-pedido">Arquivos</h2>
       <ul class="attachment-list">
-        <li><a href="{% url 'gestao:baixar_modelo' pedido.protocolo %}">Baixar modelo STL: {{ pedido.nome_arquivo_original }}</a></li>
+        {% if pedido.arquivo_stl %}
+          <li><a href="{% url 'gestao:baixar_modelo' pedido.protocolo %}">Baixar modelo STL: {{ pedido.nome_arquivo_original }}</a></li>
+        {% else %}
+          <li>Arquivo STL removido pela política de espaço.</li>
+        {% endif %}
         {% for anexo in pedido.anexos.all %}
-          <li><a href="{% url 'gestao:baixar_anexo' pedido.protocolo anexo.pk %}">Baixar foto de referência {{ forloop.counter }}</a></li>
+          {% if anexo.arquivo %}
+            <li><a href="{% url 'gestao:baixar_anexo' pedido.protocolo anexo.pk %}">Baixar foto de referência {{ forloop.counter }}</a></li>
+          {% else %}
+            <li>Foto de referência {{ forloop.counter }} removida pela política de espaço.</li>
+          {% endif %}
         {% empty %}
           <li>Nenhuma foto de referência enviada.</li>
         {% endfor %}

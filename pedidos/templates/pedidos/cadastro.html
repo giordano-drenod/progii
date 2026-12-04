@@ -14,9 +14,15 @@
       <h1>Nova solicitação</h1>
       <p>Preencha os dados da peça para solicitar uma impressão.</p>
       {% if request.user.is_staff %}
-        <a href="{% url 'gestao:listagem' %}">Ver solicitações</a>
+        <a class="button button-secondary" href="{% url 'gestao:listagem' %}">Ver solicitações</a>
       {% endif %}
+      <a class="button button-secondary" href="{% url 'pedidos:autorizar_edicao' %}">Editar envio</a>
+      <a class="button button-secondary" href="{% url 'pedidos:verificar_status' %}">Verificar status do pedido</a>
     </header>
+
+    {% for mensagem in messages %}
+      <p role="status">{{ mensagem }}</p>
+    {% endfor %}
 
     <form method="post" enctype="multipart/form-data" novalidate>
       {% csrf_token %}

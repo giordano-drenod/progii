@@ -129,7 +129,9 @@ class Pedido(models.Model):
     email = models.EmailField()
     telefone = models.CharField(max_length=30, blank=True)
     arquivo_stl = models.FileField(
-        upload_to=caminho_arquivo_stl, validators=[validar_arquivo_stl]
+        upload_to=caminho_arquivo_stl,
+        validators=[validar_arquivo_stl],
+        blank=True,
     )
     nome_arquivo_original = models.CharField(max_length=255)
     quantidade = models.PositiveIntegerField(validators=[MinValueValidator(1)])
@@ -153,8 +155,12 @@ class Pedido(models.Model):
         max_length=20, choices=Status.choices, default=Status.AGUARDANDO
     )
     codigo_autorizacao_hash = models.CharField(max_length=128)
+    codigo_autorizacao_indice = models.CharField(
+        max_length=64, unique=True, null=True, blank=True
+    )
     enviado_em = models.DateTimeField(auto_now_add=True)
     atualizado_em = models.DateTimeField(auto_now=True)
+    arquivos_removidos_em = models.DateTimeField(blank=True, null=True)
 
     class Meta:
         ordering = ["-enviado_em"]
@@ -170,6 +176,7 @@ class Pedido(models.Model):
                     | models.Q(dimensao_z__isnull=False)
                 ),
                 name="pedido_ao_menos_uma_dimensao",
+                violation_error_message="Informe pelo menos uma dimensão da peça.",
             ),
             models.CheckConstraint(
                 condition=(
@@ -189,7 +196,11 @@ class PedidoAnexo(models.Model):
     pedido = models.ForeignKey(
         Pedido, related_name="anexos", on_delete=models.CASCADE
     )
-    arquivo = models.FileField(upload_to=caminho_anexo, validators=[validar_foto])
+    arquivo = models.FileField(
+        upload_to=caminho_anexo,
+        validators=[validar_foto],
+        blank=True,
+    )
     enviado_em = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -222,3 +233,9 @@ class HistoricoPedido(models.Model):
 
     def __str__(self):
         return f"{self.pedido.protocolo}: {self.get_novo_status_display()}"
+
+
+class EstadoLimpezaArmazenamento(models.Model):
+    ultima_limpeza_mensal = models.DateField(blank=True, null=True)
+    limpeza_agendada_em = models.DateTimeField(blank=True, null=True)
+    ultima_verificacao_em = models.DateTimeField(blank=True, null=True)

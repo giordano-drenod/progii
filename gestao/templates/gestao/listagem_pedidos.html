@@ -16,7 +16,10 @@
         <h1>Solicitações</h1>
         <p>Acompanhe os pedidos recebidos e seus estados atuais.</p>
       </div>
-      <a class="button button-secondary" href="{% url 'pedidos:cadastro' %}">Nova solicitação</a>
+      <div class="page-actions">
+        <a class="button button-secondary" href="{% url 'gestao:estatisticas' %}">Estatísticas</a>
+        <a class="button" href="{% url 'pedidos:cadastro' %}">Nova solicitação</a>
+      </div>
     </header>
     {% for mensagem in messages %}
       <p class="{% if mensagem.tags %}{{ mensagem.tags }}-message{% endif %}" role="status">{{ mensagem }}</p>
