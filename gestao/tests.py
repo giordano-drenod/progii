@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta
 import tempfile
 
 from django.contrib.auth import get_user_model
@@ -7,6 +8,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.test import override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from pedidos.models import HistoricoPedido, Pedido, PedidoAnexo
 
@@ -25,7 +27,11 @@ endsolid teste
 
 class ListagemPedidosTests(TestCase):
     def setUp(self):
+        self.diretorio_projeto = tempfile.TemporaryDirectory()
+        self.addCleanup(self.diretorio_projeto.cleanup)
         configuracoes = self.settings(
+            BASE_DIR=self.diretorio_projeto.name,
+            MEDIA_ROOT=self.diretorio_projeto.name,
             EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
             ADMIN_NOTIFICATION_EMAIL="equipe@example.edu",
         )
@@ -55,6 +61,22 @@ class ListagemPedidosTests(TestCase):
             codigo_autorizacao_hash="hash",
         )
 
+    def registrar_transicao(self, pedido, status_anterior, novo_status, momento):
+        historico = HistoricoPedido.objects.create(
+            pedido=pedido,
+            status_anterior=status_anterior,
+            novo_status=novo_status,
+        )
+        HistoricoPedido.objects.filter(pk=historico.pk).update(alterado_em=momento)
+        Pedido.objects.filter(pk=pedido.pk).update(status=novo_status)
+        pedido.status = novo_status
+
+    def momento(self, ano, mes, dia):
+        return timezone.make_aware(
+            datetime(ano, mes, dia, 12, 0),
+            timezone.get_current_timezone(),
+        )
+
     def test_usuario_sem_permissao_de_equipe_nao_acessa_listagem(self):
         self.client.logout()
 
@@ -74,6 +96,208 @@ class ListagemPedidosTests(TestCase):
         self.assertContains(resposta, "Concluído")
         self.assertContains(resposta, "Dimensões (mm)")
         self.assertEqual(resposta.context["total_pedidos"], 2)
+        self.assertContains(resposta, "Estatísticas")
+
+    def test_estatisticas_contam_estado_atual_por_mes_de_envio(self):
+        hoje = timezone.localdate()
+        if hoje.month == 1:
+            ano_anterior, mes_anterior = hoje.year - 1, 12
+        else:
+            ano_anterior, mes_anterior = hoje.year, hoje.month - 1
+
+        pedido_concluido = self.criar_pedido(
+            Pedido.Status.AGUARDANDO,
+            "20260001",
+        )
+        pedido_sem_conclusao = self.criar_pedido(
+            Pedido.Status.AGUARDANDO,
+            "20260002",
+        )
+        pedido_mes_anterior = self.criar_pedido(
+            Pedido.Status.CONCLUIDO,
+            "20260003",
+        )
+        pedido_com_problema = self.criar_pedido(
+            Pedido.Status.PROBLEMA,
+            "20260004",
+        )
+        Pedido.objects.filter(pk=pedido_concluido.pk).update(
+            enviado_em=self.momento(hoje.year, hoje.month, 1)
+        )
+        Pedido.objects.filter(pk=pedido_sem_conclusao.pk).update(
+            enviado_em=self.momento(hoje.year, hoje.month, 2)
+        )
+        Pedido.objects.filter(pk=pedido_mes_anterior.pk).update(
+            enviado_em=self.momento(ano_anterior, mes_anterior, 1)
+        )
+        Pedido.objects.filter(pk=pedido_com_problema.pk).update(
+            enviado_em=self.momento(hoje.year, hoje.month, 10)
+        )
+
+        self.registrar_transicao(
+            pedido_concluido,
+            Pedido.Status.AGUARDANDO,
+            Pedido.Status.CONCLUIDO,
+            self.momento(hoje.year, hoje.month, 3),
+        )
+        self.registrar_transicao(
+            pedido_concluido,
+            Pedido.Status.CONCLUIDO,
+            Pedido.Status.PROBLEMA,
+            self.momento(hoje.year, hoje.month, 4),
+        )
+        self.registrar_transicao(
+            pedido_concluido,
+            Pedido.Status.PROBLEMA,
+            Pedido.Status.AGUARDANDO,
+            self.momento(hoje.year, hoje.month, 5),
+        )
+        self.registrar_transicao(
+            pedido_concluido,
+            Pedido.Status.AGUARDANDO,
+            Pedido.Status.PROBLEMA,
+            self.momento(hoje.year, hoje.month, 6),
+        )
+        self.registrar_transicao(
+            pedido_concluido,
+            Pedido.Status.PROBLEMA,
+            Pedido.Status.AGUARDANDO,
+            self.momento(hoje.year, hoje.month, 7),
+        )
+        self.registrar_transicao(
+            pedido_concluido,
+            Pedido.Status.AGUARDANDO,
+            Pedido.Status.CONCLUIDO,
+            self.momento(hoje.year, hoje.month, 8),
+        )
+        self.registrar_transicao(
+            pedido_mes_anterior,
+            Pedido.Status.AGUARDANDO,
+            Pedido.Status.CONCLUIDO,
+            self.momento(hoje.year, hoje.month, 9),
+        )
+
+        resposta = self.client.get(reverse("gestao:estatisticas"))
+
+        self.assertEqual(resposta.status_code, 200)
+        estatistica = next(
+            item
+            for item in resposta.context["estatisticas"]
+            if item["mes"].year == hoje.year and item["mes"].month == hoje.month
+        )
+        self.assertEqual(estatistica["pedidos"], 3)
+        self.assertEqual(estatistica["concluidos"], 1)
+        self.assertEqual(estatistica["problemas"], 1)
+        self.assertEqual(estatistica["taxa_sucesso"], round(1 / 3 * 100, 1))
+        self.assertContains(resposta, "Potência média aproximada: 175 W")
+        self.assertContains(resposta, "Consumo estimado:")
+        self.assertContains(resposta, 'style="height: 100.0%;"')
+
+        estatistica_mes_anterior = next(
+            item
+            for item in resposta.context["estatisticas"]
+            if (item["mes"].year, item["mes"].month)
+            == (ano_anterior, mes_anterior)
+        )
+        self.assertEqual(estatistica_mes_anterior["pedidos"], 1)
+        self.assertEqual(estatistica_mes_anterior["concluidos"], 1)
+
+    def test_estatisticas_estimam_energia_pelo_tempo_em_execucao(self):
+        pedido = self.criar_pedido(Pedido.Status.AGUARDANDO, "20260005")
+        agora = timezone.now()
+        historico_inicial = HistoricoPedido.objects.create(
+            pedido=pedido,
+            status_anterior="",
+            novo_status=Pedido.Status.AGUARDANDO,
+        )
+        HistoricoPedido.objects.filter(pk=historico_inicial.pk).update(
+            alterado_em=agora - timedelta(hours=5)
+        )
+        self.registrar_transicao(
+            pedido,
+            Pedido.Status.AGUARDANDO,
+            Pedido.Status.EM_EXECUCAO,
+            agora - timedelta(hours=4),
+        )
+        self.registrar_transicao(
+            pedido,
+            Pedido.Status.EM_EXECUCAO,
+            Pedido.Status.AGUARDANDO,
+            agora - timedelta(hours=2),
+        )
+        self.registrar_transicao(
+            pedido,
+            Pedido.Status.AGUARDANDO,
+            Pedido.Status.EM_EXECUCAO,
+            agora - timedelta(hours=1),
+        )
+
+        resposta = self.client.get(reverse("gestao:estatisticas"))
+        estatistica = next(
+            item
+            for item in resposta.context["estatisticas"]
+            if item["mes"].year == timezone.localdate().year
+            and item["mes"].month == timezone.localdate().month
+        )
+
+        self.assertAlmostEqual(estatistica["horas_execucao"], 3.0, places=1)
+        self.assertAlmostEqual(estatistica["energia_minima_kwh"], 0.3, places=1)
+        self.assertAlmostEqual(estatistica["energia_aproximada_kwh"], 0.53, places=1)
+        self.assertAlmostEqual(estatistica["energia_maxima_kwh"], 0.75, places=1)
+
+    def test_estatisticas_dividem_tempo_de_execucao_entre_meses(self):
+        pedido = self.criar_pedido(Pedido.Status.AGUARDANDO, "20260006")
+        agora_local = timezone.localtime()
+        inicio_mes = timezone.make_aware(
+            datetime(agora_local.year, agora_local.month, 1),
+            timezone.get_current_timezone(),
+        )
+        inicio_execucao = inicio_mes - timedelta(hours=1)
+        fim_execucao = inicio_mes + timedelta(hours=1)
+        historico_inicial = HistoricoPedido.objects.create(
+            pedido=pedido,
+            status_anterior="",
+            novo_status=Pedido.Status.AGUARDANDO,
+        )
+        HistoricoPedido.objects.filter(pk=historico_inicial.pk).update(
+            alterado_em=inicio_execucao - timedelta(hours=1)
+        )
+        self.registrar_transicao(
+            pedido,
+            Pedido.Status.AGUARDANDO,
+            Pedido.Status.EM_EXECUCAO,
+            inicio_execucao,
+        )
+        self.registrar_transicao(
+            pedido,
+            Pedido.Status.EM_EXECUCAO,
+            Pedido.Status.AGUARDANDO,
+            fim_execucao,
+        )
+
+        resposta = self.client.get(reverse("gestao:estatisticas"))
+        mes_anterior = (inicio_mes - timedelta(days=1))
+        estatisticas_por_mes = {
+            (item["mes"].year, item["mes"].month): item
+            for item in resposta.context["estatisticas"]
+        }
+
+        anterior = estatisticas_por_mes[(mes_anterior.year, mes_anterior.month)]
+        atual = estatisticas_por_mes[(inicio_mes.year, inicio_mes.month)]
+        self.assertEqual(anterior["horas_execucao"], 1.0)
+        self.assertEqual(atual["horas_execucao"], 1.0)
+
+    def test_estatisticas_exigem_permissao_de_equipe(self):
+        estudante = get_user_model().objects.create_user(
+            username="estudante-estatisticas",
+            password="senha-segura",
+        )
+        self.client.force_login(estudante)
+
+        resposta = self.client.get(reverse("gestao:estatisticas"))
+
+        self.assertEqual(resposta.status_code, 302)
+        self.assertIn("/admin/login/", resposta.url)
 
     def test_filtra_solicitacoes_por_estado(self):
         self.criar_pedido(Pedido.Status.AGUARDANDO, "20260001")

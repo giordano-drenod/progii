@@ -48,6 +48,13 @@ h1 {
   color: #586174;
 }
 
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
 .button,
 .status-tab,
 .pagination a {
@@ -363,6 +370,112 @@ textarea.form-control {
   border-radius: 6px;
   background: #fde2e2;
   color: #9c2525;
+}
+
+.chart-scroll {
+  overflow-x: auto;
+  padding: 15rem 1rem 1.5rem;
+}
+
+.completion-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  width: max-content;
+  min-width: 100%;
+  height: 16rem;
+  border-bottom: 1px solid #aeb8c9;
+  background: repeating-linear-gradient(
+    to top,
+    transparent 0,
+    transparent calc(25% - 1px),
+    #e5e9f0 calc(25% - 1px),
+    #e5e9f0 25%
+  );
+}
+
+.chart-column {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  flex: 0 0 3.75rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  outline-offset: 0.2rem;
+}
+
+.chart-column:hover,
+.chart-column:focus {
+  z-index: 1;
+}
+
+.chart-value {
+  min-height: 1.3rem;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.chart-bar {
+  width: 2rem;
+  max-height: 85%;
+  min-height: 0;
+  border-radius: 5px 5px 0 0;
+  background: #3158a5;
+}
+
+.chart-month {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  color: #586174;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.chart-tooltip {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 50%;
+  display: grid;
+  gap: 0.25rem;
+  width: min(17rem, calc(100vw - 2rem));
+  padding: 0.75rem;
+  border: 1px solid #aeb8c9;
+  border-radius: 8px;
+  background: #172033;
+  box-shadow: 0 6px 18px rgb(23 32 51 / 20%);
+  color: #fff;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+  visibility: hidden;
+}
+
+.chart-tooltip strong {
+  margin-bottom: 0.15rem;
+  font-size: 0.9rem;
+}
+
+.chart-column:hover .chart-tooltip,
+.chart-column:focus .chart-tooltip,
+.chart-column:focus-within .chart-tooltip {
+  opacity: 1;
+  visibility: visible;
+}
+
+.chart-column:first-child .chart-tooltip {
+  left: 0;
+  transform: none;
+}
+
+.chart-caption {
+  margin-bottom: 0;
+  color: #586174;
+  font-size: 0.875rem;
 }
 
 @media (max-width: 640px) {

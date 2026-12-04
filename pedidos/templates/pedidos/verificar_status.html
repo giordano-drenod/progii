@@ -1,0 +1,38 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verificar status do pedido</title>
+  <link rel="stylesheet" href="{% static 'pedidos/css/cadastro.css' %}">
+</head>
+<body>
+  <main class="container">
+    <p class="eyebrow">ProgII · Impressão 3D</p>
+    <h1>Verificar status do pedido</h1>
+    {% if pedido %}
+      <p role="status">Estado atual do pedido:</p>
+      <p class="status-value">{{ pedido.get_status_display }}</p>
+      <a class="button button-secondary" href="{% url 'pedidos:cadastro' %}">Voltar</a>
+    {% else %}
+      <p>Informe o código do pedido para consultar o estado atual.</p>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% if formulario.non_field_errors %}
+          <div class="errors" role="alert">{{ formulario.non_field_errors }}</div>
+        {% endif %}
+        {% for campo in formulario %}
+          <div class="field{% if campo.errors %} field-error{% endif %}">
+            <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+            {{ campo }}
+            {% for erro in campo.errors %}<span class="error" role="alert">{{ erro }}</span>{% endfor %}
+          </div>
+        {% endfor %}
+        <button type="submit">Verificar status</button>
+        <a class="button button-secondary" href="{% url 'pedidos:cadastro' %}">Cancelar</a>
+      </form>
+    {% endif %}
+  </main>
+</body>
+</html>

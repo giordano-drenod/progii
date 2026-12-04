@@ -119,6 +119,10 @@ O estudante poderá editar ou excluir uma solicitação somente quando ela estiv
 
 Para realizar essas operações, deverá informar os dados de autorização correspondentes à solicitação.
 
+Na tela principal, o botão **Editar envio** solicita somente o código de autorização recebido no cadastro. O código localiza exclusivamente a solicitação. Após validar o código, a edição fica autorizada naquela sessão por 15 minutos. A validação de códigos é limitada a 10 tentativas por endereço IP a cada 15 minutos.
+
+O botão **Verificar status do pedido** consulta o estado atual usando somente o código do pedido.
+
 Após a edição de uma solicitação que estava no estado Problema, seu estado deverá retornar automaticamente para Aguardando.
 
 Estudantes não poderão alterar diretamente o estado das solicitações.
@@ -148,6 +152,17 @@ Os administradores poderão definir qualquer um dos quatro estados:
 
 Quando uma solicitação for marcada como Problema, deverá ser possível registrar uma justificativa para informar o estudante sobre o ocorrido.
 
+A tela de gestão também oferece estatísticas mensais: pedidos e estados atuais agrupados pelo mês de envio, e tempo em execução dividido por mês. O gráfico mostra os pedidos atualmente concluídos; ao focar ou passar o cursor em uma barra, são exibidos os pedidos, estados atuais, tempo em execução, potência média aproximada de 175 W e consumo estimado na faixa de 100–250 W. A taxa de sucesso considera pedidos atualmente concluídos ÷ pedidos enviados no mês.
+
+### Limite de armazenamento e retenção de arquivos
+
+- O sistema conta os arquivos dentro da pasta implantada do projeto, incluindo banco SQLite, código, dependências e mídia, mas excluindo `.git`. O uso do sistema operacional e de caminhos externos à pasta do projeto depende da cota configurada na hospedagem.
+- 480 MiB agenda a limpeza para a próxima meia-noite no fuso `America/Sao_Paulo`; a limpeza mensal ocorre no último sábado do mês. Sem cron, a rotina é executada na primeira requisição recebida após o horário previsto.
+- A limpeza mensal apaga apenas STL e fotos de pedidos concluídos enviados há mais de seis meses. Pedidos, anexos como registros e histórico permanecem no SQLite. Se a pasta atingir 512 MiB, o sistema tenta liberar arquivos concluídos imediatamente.
+- Novos uploads são admitidos somente se couberem dentro do limite operacional de 500 MiB, reservando margem até o teto rígido de 512 MiB. Se não houver espaço recuperável, o envio é recusado com instrução para contatar a sala de impressão 3D; as páginas e os dados existentes continuam disponíveis.
+- Cada pedido aceita até duas fotos de referência.
+- O SQLite reutiliza páginas liberadas internamente; remover arquivos de mídia não apaga registros nem exige `VACUUM`. O tamanho da pasta do projeto não inclui áreas temporárias ou arquivos externos administrados pela plataforma de hospedagem.
+
 ## 4. Autenticação e segurança
 
 A aplicação deverá implementar mecanismos de segurança para proteger as informações dos estudantes e impedir alterações não autorizadas.
@@ -166,7 +181,7 @@ A proposta inicial é utilizar um sistema de identificação por solicitação:
 
 1. Cada solicitação receberá um protocolo único.
 2. Será gerado um código individual de autorização.
-3. O estudante utilizará o protocolo e o código para acessar as opções de edição e exclusão.
+3. O estudante utilizará somente o código para acessar as opções de edição e exclusão.
 4. O código deverá ser armazenado no banco de dados utilizando hash, nunca em texto puro.
 
 O sistema deverá limitar tentativas de validação e impedir alterações sem autorização.

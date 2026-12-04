@@ -15,15 +15,15 @@ class MultipleFileField(forms.FileField):
         if not data:
             return []
         arquivos = data if isinstance(data, (list, tuple)) else [data]
-        if len(arquivos) > 5:
-            raise ValidationError("É possível enviar no máximo 5 fotos.")
+        if len(arquivos) > 2:
+            raise ValidationError("É possível enviar no máximo 2 fotos.")
         return [super().clean(arquivo, initial) for arquivo in arquivos]
 
 
 class PedidoForm(forms.ModelForm):
     fotos = MultipleFileField(
         required=False,
-        label="Fotos de referência (opcional, até 5)",
+        label="Fotos de referência (opcional, até 2)",
         help_text="JPG, PNG ou WEBP, até 5 MB por foto.",
     )
 
@@ -65,6 +65,7 @@ class PedidoForm(forms.ModelForm):
             ),
         }
         widgets = {
+            "arquivo_stl": forms.FileInput(),
             "dimensao_x": forms.NumberInput(attrs={"min": "0.01", "step": "0.01"}),
             "dimensao_y": forms.NumberInput(attrs={"min": "0.01", "step": "0.01"}),
             "dimensao_z": forms.NumberInput(attrs={"min": "0.01", "step": "0.01"}),
@@ -73,18 +74,28 @@ class PedidoForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["arquivo_stl"].required = self.instance._state.adding
         for campo in self.fields.values():
             campo.widget.attrs.setdefault("class", "form-control")
-
-    def clean(self):
-        dados = super().clean()
-        dimensoes = ("dimensao_x", "dimensao_y", "dimensao_z")
-        if not any(dados.get(campo) is not None for campo in dimensoes):
-            self.add_error(None, "Informe pelo menos uma dimensão da peça.")
-        return dados
 
     def clean_fotos(self):
         fotos = self.cleaned_data["fotos"]
         for foto in fotos:
             validar_foto(foto)
         return fotos
+
+
+class CodigoPedidoForm(forms.Form):
+    codigo_autorizacao = forms.CharField(
+        label="Código do pedido",
+        strip=False,
+        widget=forms.PasswordInput(
+            attrs={"autocomplete": "off"},
+            render_value=False,
+        ),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for campo in self.fields.values():
+            campo.widget.attrs.setdefault("class", "form-control")

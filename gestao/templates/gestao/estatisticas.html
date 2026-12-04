@@ -1,0 +1,71 @@
+{% load static %}
+{% load l10n %}
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Estatísticas de impressão</title>
+  <link rel="stylesheet" href="{% static 'gestao/css/listagem.css' %}">
+</head>
+<body>
+  <main class="container">
+    <header class="page-header">
+      <div>
+        <p class="eyebrow">ProgII · Impressão 3D</p>
+        <h1>Estatísticas</h1>
+        <p>Estado atual dos pedidos por mês de envio. Passe o cursor sobre uma barra para ver os detalhes.</p>
+      </div>
+      <a class="button button-secondary" href="{% url 'gestao:listagem' %}">Voltar às solicitações</a>
+    </header>
+
+    {% if tem_estatisticas %}
+      <section class="detail-section" aria-labelledby="grafico-titulo">
+        <h2 id="grafico-titulo">Pedidos concluídos por mês de envio</h2>
+        <p class="secondary-text">
+          Os estados refletem a situação atual dos pedidos. O tempo de impressão é estimado
+          pelo período em que cada pedido permanece em “Em execução”.
+        </p>
+        <div class="chart-scroll">
+          <div class="completion-chart" role="list" aria-label="Pedidos concluídos por mês de envio">
+            {% for item in estatisticas %}
+              <div
+                class="chart-column"
+                role="listitem"
+                tabindex="0"
+                aria-label="{{ item.mes|date:'F Y' }}. Pedidos enviados: {{ item.pedidos }}; atualmente concluídos: {{ item.concluidos }}; atualmente com problema: {{ item.problemas }}; tempo em execução: {{ item.horas_execucao|floatformat:1 }} horas; consumo aproximado: {{ item.energia_minima_kwh|floatformat:2 }} a {{ item.energia_maxima_kwh|floatformat:2 }} kWh."
+              >
+                <div class="chart-tooltip">
+                  <strong>{{ item.mes|date:"F Y" }}</strong>
+                  <span>Pedidos enviados: {{ item.pedidos }}</span>
+                  <span>Atualmente concluídos: {{ item.concluidos }}</span>
+                  <span>Atualmente com problema: {{ item.problemas }}</span>
+                  <span>Tempo em execução: {{ item.horas_execucao|floatformat:1 }} h</span>
+                  <span>Potência média aproximada: {{ item.potencia_media_aproximada_w }} W</span>
+                  <span>Consumo estimado: {{ item.energia_minima_kwh|floatformat:2 }}–{{ item.energia_maxima_kwh|floatformat:2 }} kWh</span>
+                  <span>Taxa de sucesso: {{ item.taxa_sucesso|floatformat:1 }}%</span>
+                </div>
+                <span class="chart-value">{{ item.concluidos }}</span>
+                <div
+                  class="chart-bar"
+                  style="height: {{ item.altura_barra|unlocalize }}%;"
+                  aria-hidden="true"
+                ></div>
+                <span class="chart-month">{{ item.mes|date:"M Y" }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+        <p class="chart-caption">
+          Energia estimada = horas em execução × potência média aproximada de 175 W;
+          a faixa apresentada considera 100–250 W. A taxa de sucesso usa pedidos
+          atualmente concluídos ÷ pedidos enviados no mês.
+        </p>
+      </section>
+    {% else %}
+      <p class="empty-state">Ainda não há pedidos ou alterações de estado para exibir.</p>
+    {% endif %}
+  </main>
+  <script defer src="{% static 'gestao/js/estatisticas.js' %}"></script>
+</body>
+</html>

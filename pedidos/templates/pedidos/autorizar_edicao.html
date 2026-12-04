@@ -1,0 +1,33 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Editar envio</title>
+  <link rel="stylesheet" href="{% static 'pedidos/css/cadastro.css' %}">
+</head>
+<body>
+  <main class="container">
+    <p class="eyebrow">ProgII · Impressão 3D</p>
+    <h1>Editar envio</h1>
+    <p>Informe o código de autorização recebido ao enviar a solicitação.</p>
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if formulario.non_field_errors %}
+        <div class="errors" role="alert">{{ formulario.non_field_errors }}</div>
+      {% endif %}
+      {% for campo in formulario %}
+        <div class="field{% if campo.errors %} field-error{% endif %}">
+          <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+          {{ campo }}
+          {% for erro in campo.errors %}<span class="error" role="alert">{{ erro }}</span>{% endfor %}
+        </div>
+      {% endfor %}
+      <button type="submit">Validar código</button>
+      <a class="button button-secondary" href="{% url 'pedidos:cadastro' %}">Cancelar</a>
+    </form>
+  </main>
+</body>
+</html>

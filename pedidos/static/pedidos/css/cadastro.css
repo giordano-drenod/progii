@@ -103,6 +103,21 @@ button:hover,
   background: #193b7c;
 }
 
+.button-secondary {
+  margin-left: 0.5rem;
+  background: #586174;
+}
+
+.button-secondary:hover {
+  background: #3f4858;
+}
+
+.status-value {
+  margin: 0.5rem 0 1.5rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
 .confirmation {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
